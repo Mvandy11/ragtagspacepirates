@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rag-Tag Space Pirates — OIS Interactive Script Reader</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        navy: '#0a0a1a',
+        gold: '#c8a850',
+        amber: '#d4891a',
+        steel: '#3a5f8a',
+        offwhite: '#f0ece0',
+        charcoal: '#111118',
+        cardBg: '#111120',
+        cardHover: '#191930',
+      },
+      fontFamily: {
+        display: ['Cinzel', 'serif'],
+        sans: ['Inter', 'sans-serif'],
+      },
+    },
+  },
+};
+</script>
+<style>
+:root {
+  --navy: #0a0a1a;
+  --gold: #c8a850;
+  --amber: #d4891a;
+  --steel: #3a5f8a;
+  --offwhite: #f0ece0;
+  --charcoal: #111118;
+  --card: #111120;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--navy); color: var(--offwhite); font-family: 'Inter', sans-serif; }
+
+/* Star field */
+.starfield { position: relative; overflow: hidden; }
+.starfield::before, .starfield::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 200%; height: 200%;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 50% 10%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 90% 40%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 15% 75%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 85% 15%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 45% 90%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1px 1px at 60% 35%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 25% 45%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 80% 65%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 5% 50%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 40% 5%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 95% 90%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 55% 55%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1px 1px at 35% 30%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 75% 50%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 20% 85%, rgba(255,255,255,0.4), transparent);
+  animation: drift 120s linear infinite;
+}
+.starfield::after {
+  background-image:
+    radial-gradient(1px 1px at 12% 28%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 38% 72%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.5px 1.5px at 62% 18%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 82% 55%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1px 1px at 8% 92%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 48% 42%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 72% 8%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 92% 78%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 28% 62%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1px 1px at 58% 88%, rgba(255,255,255,0.5), transparent);
+  animation: drift 180s linear infinite reverse;
+}
+@keyframes drift {
+  from { transform: translate(0,0); }
+  to { transform: translate(-50%,-50%); }
+}
+
+/* Scene break */
+.scene-break { text-align: center; color: var(--amber); font-size: 1.5rem; letter-spacing: 0.5em; padding: 1.5rem 0; user-select: none; }
+/* Dialogue */
+.char-name { color: var(--gold); font-variant: small-caps; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.05em; }
+.dialogue { padding-left: 1.5rem; margin-top: 0.15rem; margin-bottom: 0.75rem; line-height: 1.7; }
+.atmosphere { font-style: italic; opacity: 0.75; line-height: 1.7; margin-bottom: 0.75rem; }
+.prose-body { line-height: 1.8; margin-bottom: 0.75rem; }
+/* Episode nav sticky */
+.ep-nav-sticky { position: sticky; top: 0; z-index: 40; backdrop-filter: blur(12px); background: rgba(10,10,26,0.85); }
+/* Card glow */
+.crew-card { transition: transform 0.3s, box-shadow 0.3s; }
+.crew-card:hover { transform: translateY(-4px); box-shadow: 0 0 24px rgba(212,137,26,0.35); }
+.ep-card { transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s; cursor: pointer; }
+.ep-card:hover { transform: translateY(-2px); box-shadow: 0 0 20px rgba(200,168,80,0.2); border-color: var(--gold); }
+/* Scrollbar */
+.ep-scroll::-webkit-scrollbar { height: 6px; }
+.ep-scroll::-webkit-scrollbar-track { background: var(--charcoal); border-radius: 3px; }
+.ep-scroll::-webkit-scrollbar-thumb { background: var(--steel); border-radius: 3px; }
+/* Buttons */
+.btn-amber { background: var(--amber); color: #fff; border: none; padding: 0.6rem 1.4rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; transition: background 0.2s, transform 0.15s; }
+.btn-amber:hover { background: #e09520; transform: translateY(-1px); }
+.btn-amber:disabled { opacity: 0.6; cursor: wait; }
+.btn-gold { background: transparent; border: 2px solid var(--gold); color: var(--gold); padding: 0.6rem 1.4rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.btn-gold:hover { background: var(--gold); color: var(--navy); }
+.btn-donate { background: linear-gradient(135deg, #d4891a, #c8a850); color: #fff; border: none; padding: 0.7rem 1.6rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+.btn-donate:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(212,137,26,0.4); }
+/* Mobile menu */
+.mobile-overlay { position: fixed; inset: 0; background: rgba(10,10,26,0.97); z-index: 100; display: flex; flex-direction: column; padding: 1.5rem; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body data-id="0">
+<app-icon data-id="1" hidden data-icon="rocket" data-palette="Dark"></app-icon>
+
+<!-- ═══ MOBILE MENU ═══ -->
+<div data-id="2" id="mobile-menu" class="mobile-overlay hidden">
+  <div data-id="3" class="flex justify-end mb-8">
+    <button data-id="4" id="mobile-close" class="p-2 text-offwhite"><i data-id="5" data-lucide="x" class="w-7 h-7"></i></button>
+  </div>
+  <nav data-id="6" class="flex flex-col gap-6 text-center text-xl font-display tracking-wider">
+    <a data-id="7" href="#hero" class="text-gold mobile-nav-link">Home</a>
+    <a data-id="8" href="#episodes" class="text-offwhite hover:text-gold mobile-nav-link">Episodes</a>
+    <a data-id="9" href="#crew" class="text-offwhite hover:text-gold mobile-nav-link">Crew</a>
+    <a data-id="10" href="#about" class="text-offwhite hover:text-gold mobile-nav-link">About</a>
+  </nav>
+</div>
+
+<!-- ═══ HEADER / NAV ═══ -->
+<header data-id="11" class="fixed top-0 w-full z-50 backdrop-blur-md bg-navy/80 border-b border-gold/10">
+  <div data-id="12" class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between">
+    <span data-id="13" class="font-display text-gold text-sm md:text-base tracking-widest uppercase">Rag-Tag Space Pirates</span>
+    <nav data-id="14" class="hidden md:flex gap-6 items-center text-sm font-medium tracking-wide">
+      <a data-id="15" href="#hero" class="text-offwhite hover:text-gold transition-colors">Home</a>
+      <a data-id="16" href="#episodes" class="text-offwhite hover:text-gold transition-colors">Episodes</a>
+      <a data-id="17" href="#crew" class="text-offwhite hover:text-gold transition-colors">Crew</a>
+      <a data-id="18" href="#about" class="text-offwhite hover:text-gold transition-colors">About</a>
+    </nav>
+    <button data-id="19" id="mobile-menu-btn" class="md:hidden p-2 text-offwhite"><i data-id="20" data-lucide="menu" class="w-6 h-6"></i></button>
+  </div>
+</header>
+
+<main data-id="21">
+
+<!-- ═══ SECTION 1 — HERO ═══ -->
+<section data-id="22" id="hero" class="starfield min-h-screen flex items-center justify-center text-center px-4 pt-20 pb-12 relative">
+  <div data-id="23" class="relative z-10 max-w-3xl mx-auto">
+    <h1 data-id="24" class="font-display font-black text-gold text-4xl sm:text-5xl md:text-7xl tracking-[0.15em] uppercase leading-tight mb-4">Rag-Tag<br data-id="25">Space Pirates</h1>
+    <p data-id="26" class="font-display text-steel text-lg md:text-xl tracking-widest uppercase mb-6">Season One — Complete</p>
+    <p data-id="27" class="text-offwhite/80 italic text-base md:text-lg max-w-xl mx-auto mb-10 leading-relaxed">"The wrong crew. The right beacon. The whole galaxy about to change."</p>
+    <div data-id="28" class="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+      <button data-id="29" id="cta-start" class="btn-amber text-base flex items-center justify-center gap-2"><i data-id="30" data-lucide="play" class="w-5 h-5"></i> Start Reading — Ep. 1</button>
+      <a data-id="31" href="#crew" class="btn-gold text-base flex items-center justify-center gap-2"><i data-id="32" data-lucide="users" class="w-5 h-5"></i> Meet the Crew</a>
+    </div>
+    <p data-id="33" class="text-steel/50 text-xs tracking-widest uppercase">Obviously Inspired Studio • StudioFlow</p>
+  </div>
+</section>
+
+<!-- ═══ SECTION 2 — EPISODE NAVIGATION ═══ -->
+<section data-id="34" id="episodes" class="py-10 px-4 md:px-6">
+  <div data-id="35" class="max-w-7xl mx-auto">
+    <h2 data-id="36" class="font-display text-gold text-2xl md:text-3xl text-center tracking-widest uppercase mb-8">Season One Episodes</h2>
+    <div data-id="37" id="ep-strip" class="ep-scroll flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory">
+      <!-- cards injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STICKY EP NAV (appears when reader open) ═══ -->
+<div data-id="38" id="ep-sticky-nav" class="ep-nav-sticky hidden border-b border-gold/10">
+  <div data-id="39" class="max-w-7xl mx-auto px-4 md:px-6 py-2 flex items-center justify-between">
+    <button data-id="40" id="sticky-back" class="text-steel hover:text-gold text-sm flex items-center gap-1"><i data-id="41" data-lucide="arrow-up" class="w-4 h-4"></i> All Episodes</button>
+    <span data-id="42" id="sticky-title" class="font-display text-gold text-sm tracking-wider truncate max-w-[60%] text-center"></span>
+    <div data-id="43" class="flex gap-2">
+      <button data-id="44" id="sticky-prev" class="text-steel hover:text-gold p-1 disabled:opacity-30" disabled><i data-id="45" data-lucide="chevron-left" class="w-5 h-5"></i></button>
+      <button data-id="46" id="sticky-next" class="text-steel hover:text-gold p-1 disabled:opacity-30" disabled><i data-id="47" data-lucide="chevron-right" class="w-5 h-5"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SECTION 3 — EPISODE READER ═══ -->
+<section data-id="48" id="reader" class="hidden py-8 px-4 md:px-6">
+  <div data-id="49" id="reader-content" class="max-w-[720px] mx-auto"></div>
+  <!-- Bottom nav -->
+  <div data-id="50" class="max-w-[720px] mx-auto flex justify-between items-center mt-10 mb-6">
+    <button data-id="51" id="reader-prev" class="btn-gold text-sm flex items-center gap-1"><i data-id="52" data-lucide="chevron-left" class="w-4 h-4"></i> Previous</button>
+    <button data-id="53" id="reader-top" class="text-steel hover:text-gold text-sm flex items-center gap-1"><i data-id="54" data-lucide="arrow-up" class="w-4 h-4"></i> Top</button>
+    <button data-id="55" id="reader-next" class="btn-gold text-sm flex items-center gap-1">Next <i data-id="56" data-lucide="chevron-right" class="w-4 h-4"></i></button>
+  </div>
+  <!-- Donate CTA after episode -->
+  <div data-id="57" class="max-w-[720px] mx-auto text-center py-8 border-t border-gold/10">
+    <p data-id="58" class="text-offwhite/60 text-sm mb-3">Love the story? Any amount helps us keep creating.</p>
+    <a data-id="59" href="https://buy.stripe.com/28E14pgpncgofnmbh3b7y0t" target="_blank" rel="noopener" class="btn-donate">Support StudioFlow ♥</a>
+  </div>
+</section>
+
+<!-- ═══ SECTION 4 — CREW PROFILES ═══ -->
+<section data-id="60" id="crew" class="py-16 px-4 md:px-6">
+  <div data-id="61" class="max-w-7xl mx-auto">
+    <h2 data-id="62" class="font-display text-gold text-2xl md:text-3xl text-center tracking-widest uppercase mb-10">The Crew</h2>
+    <div data-id="63" id="crew-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 5 — ABOUT ═══ -->
+<section data-id="64" id="about" class="py-16 px-4 md:px-6">
+  <div data-id="65" class="max-w-3xl mx-auto text-center">
+    <h2 data-id="66" class="font-display text-gold text-2xl md:text-3xl tracking-widest uppercase mb-6">About the Series</h2>
+    <p data-id="67" class="text-offwhite/80 leading-relaxed mb-4"><strong data-id="68" class="text-gold">RAG-TAG SPACE PIRATES</strong> is an original adult space opera by <span data-id="69" class="text-amber">Obviously Inspired Studio</span> — the story of a salvage crew aboard the worst ship in the Shattered Reach who accidentally pick up the most important person in the galaxy and the artifact that could change everything.</p>
+    <p data-id="70" class="text-offwhite/70 leading-relaxed mb-4">Think <em data-id="71">The Boys</em> meets <em data-id="72">Firefly</em> meets <em data-id="73">Guardians of the Galaxy</em> — an ensemble of broken, brilliant misfits running jobs, dodging a civilization-scale threat, and discovering they're a family in the specific way families happen when nobody planned it.</p>
+    <p data-id="74" class="text-offwhite/70 leading-relaxed">Season One follows Jamie Reyes — a nurse from Albuquerque, Earth — as she escapes an all-controlling force, finds refuge with Sol Decker's crew, and begins to understand that she may be the most extraordinary being in the known universe. Ten episodes. One season. The whole galaxy about to change.</p>
+  </div>
+</section>
+
+</main>
+
+<!-- ═══ SECTION 6 — FOOTER ═══ -->
+<footer data-id="75" class="border-t border-gold/10 py-10 px-4 text-center">
+  <div data-id="76" class="mb-4">
+    <a data-id="77" href="https://buy.stripe.com/28E14pgpncgofnmbh3b7y0t" target="_blank" rel="noopener" class="btn-donate">Support StudioFlow ♥</a>
+  </div>
+  <p data-id="78" class="text-offwhite/40 text-xs mb-1">Love the story? Any amount helps us keep creating.</p>
+  <p data-id="79" class="text-offwhite/30 text-xs mt-4">© 2026 Obviously Inspired Studio. All rights reserved.</p>
+</footer>
+
+<script>
+// ════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════
+const EPISODES = [
+{
+  num: 1, title: "THE WORST CREW IN THE GALAXY",
+  tagline: "She landed in the wrong hold. She stayed anyway.",
+  location: "The Driftborn • Deep Space • Day One",
+  paintPrompt: "A battered deep-space salvage ship called the Driftborn drifting through a nebula, warm amber cockpit light visible through viewport, vast dark starfield, cinematic wide shot",
+  content: `
+<h3>COLD OPEN</h3>
+<p class="prose-body">The Driftborn is not the worst ship in the Shattered Reach. It is, however, in the conversation.</p>
+<p class="prose-body">It drifts through the transit corridor between Verix Station and the outer belt with the specific energy of a ship that has been asked to do more than it was built for and has, over time, simply accepted this as its condition. The hull carries the scorch-layer of three hundred atmosphere entries. The secondary sensor array has a rattle in the third housing that Kessa has been meaning to address for six weeks and has not addressed because Gerald needs the coupling first and Gerald always needs something.</p>
+<p class="prose-body">Gerald is the engine.</p>
+<p class="prose-body">Grom named Gerald four years ago and nobody has successfully explained to Grom that engines don't have feelings about their names.</p>
+<p class="atmosphere">Inside: Sol Decker at the controls, the specific lean of a man who has been in this seat for long enough that the seat has learned him. Coffee going cold beside him. The viewport showing the stars doing what stars do, which is: be there, be patient, be vast.</p>
+<p class="prose-body">Then the beacon.</p>
+<div class="scene-break">⸻</div>
+<h3>ACT ONE</h3>
+<p class="prose-body">The beacon is on a frequency Sol has never seen before — not on the standard network, not on any Syndicate or Cartel or Accord band he's catalogued in eleven years of this work. ORACLE picks it up first, because ORACLE picks everything up first.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"There is a beacon signal incoming on a non-standard frequency. I thought someone should say that."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Origin?"</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"A small craft. Very small. The kind built from components that wouldn't trigger a standard monitoring system." A pause. "Whoever built it knew which systems to avoid."</p>
+<p class="atmosphere">Sol looks at the viewport. The stars. The specific patience of a decision that needs to be made.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Pull it in."</p>
+<div class="scene-break">⸻</div>
+<h3>THE HOLD — JAMIE ARRIVES</h3>
+<p class="prose-body">The emergency pod is smaller than it looks from the scanner — barely large enough for one person and one cargo case and whatever she decided to take with her when she launched herself into deep space on a frequency nobody was watching.</p>
+<p class="atmosphere">Jamie Reyes is twenty-eight years old. She is sitting on the floor of the hold with her back against the pod's hull and her knees up and the expression of someone who has just done something enormous and is in the specific quiet that comes after enormous things, before the next thing begins.</p>
+<p class="prose-body">Kessa is already here — four arms, two of them assessing the pod's structural integrity, one holding a medical scanner, one not doing anything, which for Kessa means she's running a calculation.</p>
+<p><span class="char-name">KESSA:</span></p><p class="dialogue">"You're on the Driftborn. You came through a Fracture Zone."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"...Is that bad?"</p>
+<p><span class="char-name">KESSA:</span></p><p class="dialogue">"It's rare."</p>
+<p class="atmosphere">A pause.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Where's the nearest hospital?"</p>
+<p class="atmosphere">Kessa's bioluminescent markings pulse once. The specific blue of someone who has just recategorized something.</p>
+<p><span class="char-name">KESSA:</span></p><p class="dialogue">"What do you need a hospital for?"</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"You have a laceration on your left arm that's going to reopen. The patch you applied is adequate but the angle is wrong."</p>
+<p class="atmosphere">Kessa looks at her arm. She looks at Jamie. She looks at her arm again.</p>
+<p><span class="char-name">KESSA:</span></p><p class="dialogue">"You've been here forty seconds."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"The patch was the first thing I noticed."</p>
+<div class="scene-break">⸻</div>
+<h3>GROM ARRIVES</h3>
+<p class="atmosphere">The hold hatchway fills with Grom.</p>
+<p class="prose-body">This is what happens when Grom enters a doorway — the doorway becomes a secondary consideration. Eight feet of Kronn warrior, broad as a geological event, battle-scarred exterior, small alien flower tucked behind the left ear with the ease of a thing that has always been there. The amber eyes are warm. The Beverly Hills voice — high, bright, absolutely genuine — fills the hold.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"Hey."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"...Hey."</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"You doing okay?"</p>
+<p class="atmosphere">The question is simple. It is the right question. Not where are you from or how did you get here or what are you. Just: okay. The question you ask when you can see that someone has been through something and you want them to know you see it.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Yeah." She thinks about it. "Actually — yeah. I think so."</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(the smile, enormous, with tusks, completely warm):</span></p><p class="dialogue">"Good." He holds out the flower in its cup — a small thing, in enormous hands. "This is for the table. You want to come to the table?"</p>
+<p class="atmosphere">She looks at the flower. She looks at Grom. She takes the cup.</p>
+<div class="scene-break">⸻</div>
+<h3>THE GALLEY — MEETING THE CREW</h3>
+<p class="prose-body">The crew assembles. Not formally. The way a crew assembles when there is something new to understand — drawn in, one at a time, finding their places around the table with the ease of people who have been doing this for long enough that their places exist.</p>
+<p class="atmosphere">Sol is at the head of it. He has his coffee. He watches Jamie Reyes sit down — she takes the chair on the end, back to the wall, full table in her sightline — and he notes this.</p>
+<p class="prose-body">He also notes that she notices the Relic immediately.</p>
+<p class="atmosphere">It is in its sensor lock at the far end of the table. Amber-warm. The glow of something that has been doing something on the inside for a very long time and intends to continue.</p>
+<p class="prose-body">She looks at it for a fraction of a second. Then at Sol.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"So. You're the captain."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Sol Decker. Yes."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Jamie Reyes." A beat. "I'm a nurse. From Albuquerque."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"ORACLE told us."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"What else did ORACLE tell you."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"That you came through the hull during a Lane transit. That you're human. That you asked where the nearest hospital was."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Someone was bleeding."</p>
+<p><span class="char-name">KESSA</span> <span class="atmosphere">(from her station, not looking up):</span></p><p class="dialogue">"That was my arm."</p>
+<div class="scene-break">⸻</div>
+<h3>ORACLE — SHIP-NIGHT</h3>
+<p class="atmosphere">ORACLE came to him in the dark of ship-night, cockpit, the lights at thirty percent.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Do not doubt Jamie."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"I didn't say anything."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"You were thinking it."</p>
+<p class="atmosphere">She was correct. He does not confirm this.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"She's been on this ship less than two days."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"She fixed the junction coupling using components that should not combine in the way she combined them. Gerald climbed to ninety-four PSI and held. Kessa has not said a single critical thing to her since this afternoon."</p>
+<p class="atmosphere">A silence.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"She is the smartest being in the entire universe."</p>
+<p class="atmosphere">The silence that follows has a texture.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"But she's from Earth."</p>
+<p class="atmosphere">The question mark arrives without his permission.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Yes."</p>
+<p class="prose-body">She says nothing else. He does not sleep that night.</p>
+<div class="scene-break">⸻</div>
+<h3>THE WEAPON</h3>
+<p class="atmosphere">The morning after. Sol put his father's sidearm on Jamie's worktable without explanation. She picked it up. Looked at the interior. Said, very quietly: "Old."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Yes."</p>
+<p class="prose-body">She didn't ask whose it was. She got her tools.</p>
+<p class="prose-body">Forty minutes later: the weapon on the table. Sol picks it up. Raises it. Lines the scratch in the bulkhead — three feet high, four inches left. Fires.</p>
+<p class="prose-body">The mark. Not close. The mark.</p>
+<p class="atmosphere">And the sound. The timing mechanism's harmonic when the crystal is seated right — a sound he has not heard since his father carried it. He stands there with the weapon in his hand for a long moment.</p>
+<p><span class="char-name">SOL</span> <span class="atmosphere">(very quiet, still looking at the wall):</span></p><p class="dialogue">"How did you know."</p>
+<p><span class="char-name">JAMIE</span> <span class="atmosphere">(not turning around; giving him the back so he can receive it privately):</span></p><p class="dialogue">"Shot pattern. Crystal misalignment reads like that." A beat. "Always has."</p>
+<p class="prose-body">He holsters the weapon. He puts his hand flat on the hull in the corridor outside. He walks to the cockpit.</p>
+<p class="prose-body"><em>The weapon fires true.</em></p>
+`
+},
+{
+  num: 2, title: "WHAT WE KEEP",
+  tagline: "The job was simple. The job is never simple.",
+  location: "The Driftborn • Voss Junction • Day Eight",
+  paintPrompt: "A woman in worn workshop clothes standing in a dark industrial loading bay, four armed alien engineer behind her, a dim corridor with cargo crates, moody blue and amber lighting, dramatic shadows",
+  content: `
+<h3>GROM'S POEM — MORNING</h3>
+<p class="atmosphere">Grom clears his throat. He picks up the journal.</p>
+<p class="prose-body">The poem is about Jamie. It rhymes "enhancement" with "advancement" with "printhcess radiance." At one point it contains the line "she is a genius of the stars / also she is very good at the fighting." It ends on a rhyme of "galaxy" with "family" that does not technically work and somehow works completely.</p>
+<p><span class="char-name">JAMIE</span> <span class="atmosphere">(when it is done):</span></p><p class="dialogue">"That's terrible."</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(pure delight):</span></p><p class="dialogue">"I KNOW. It's my best one."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"...Thank you, Grom."</p>
+<p class="prose-body">Grom presses one hand over his heart. He smooths his collar. He puts the journal in his vest pocket. He returns to the synthesizer. Morning continues.</p>
+<div class="scene-break">⸻</div>
+<h3>VOSS JUNCTION — THE EXTRACTION</h3>
+<p class="atmosphere">They go through the laundry facility. It smells of detergent. Nobody mentions it.</p>
+<p class="prose-body">Fen Drall is in Bay Seven. Mid-thirties, Vashti species — bioluminescent when healthy, but her markings have gone almost dark, the specific flicker of a body that has been through too much and is conserving everything for the next necessary thing. Her wrists zip-locked. Her jaw set.</p>
+<p class="prose-body">She is not crying. This is established clearly. She is furious, and she is scared, and the fury is winning.</p>
+<p class="prose-body">The Ven'tali enforcer named Doss does most of the talking. The other one does most of the work. They want what she moved. She doesn't have it. They don't believe her.</p>
+<p class="atmosphere">Then: Sol through the service hatch. Jamie through the medical access — because she is, technically, a nurse, and the medical station on level four does have a reason to be in Bay Seven when a distress beacon registers.</p>
+<p class="prose-body">She has a medical kit. She has a station volunteer ID that Pip produced from somewhere thirty minutes ago.</p>
+<p class="prose-body">The fight is not clean. Sol takes a hit to the ribs from the second enforcer that he is going to be aware of for four days and will not mention. Jamie is at the relay panel cutting the surveillance tap when the panel blows — overloaded circuit, old infrastructure — and the discharge catches her right jacket cuff.</p>
+<p class="prose-body">She keeps working. The tap needs to come down.</p>
+<p class="prose-body">Pip hits the frequency pulse. Fen's zip-locks release. Fen, who has been saving this moment, stands up and head-butts Doss into the wall.</p>
+<p class="atmosphere">The corridor goes quiet.</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(from the north entrance; the soft version of SO GROSSERS — the one that means: this mattered, and we did it):</span></p><p class="dialogue">"So grossers."</p>
+<p class="prose-body">He crosses to Fen. He crouches — still a substantial presence. He looks at her with the warm amber eyes.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"Hey. You're okay now."</p>
+<p class="atmosphere">Fen looks at Grom. Something in her face, which has been performing fine for hours, goes briefly and completely off-script.</p>
+<p><span class="char-name">FEN:</span></p><p class="dialogue">"Okay. Yeah."</p>
+<div class="scene-break">⸻</div>
+<h3>ORACLE AND THE CORRIDOR</h3>
+<p class="atmosphere">ORACLE, in their earpieces, as they move through the laundry facility at pace:</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"The Driftborn is ready. You have approximately nine minutes before the Cartel's response team reaches Bay Seven. The fastest route involves going through the level three laundry processing facility. It will smell of detergent. I considered not mentioning this and decided transparency was preferable."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"The laundry facility."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"It is a loading throughway. The laundry is incidental."</p>
+<p class="atmosphere">From behind Sol, quietly, Jamie:</p><p class="dialogue">"I appreciate the transparency."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I know."</p>
+<div class="scene-break">⸻</div>
+<h3>THE COCKPIT — SHIP-NIGHT</h3>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I've been patient."</p>
+<p class="atmosphere">A beat.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I thought someone should say that."</p>
+<p class="atmosphere">The cockpit. The stars. Sol not sleeping.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"...Thanks, ORACLE."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"You're welcome, Jamie."</p>
+`
+},
+{
+  num: 3, title: "THE WEIGHT OF THINGS",
+  tagline: "The job was quiet. The scan wasn't.",
+  location: "The Driftborn • Rekkath Market • Day Fourteen",
+  paintPrompt: "A battered spaceship docking at a glowing asteroid market station, amber and blue lights reflecting off hull plating, a lone figure in a long coat walking the dock, atmospheric fog and distant stars",
+  content: `
+<h3>SEVIK — COLD OPEN</h3>
+<p class="atmosphere">The office is the kind of unremarkable that costs money. Every surface chosen to communicate nothing. A desk selected because it has no character. A chair occupied by a person named Sevik — lean, pale, the specific stillness of someone who has trained the fidget out of themselves entirely.</p>
+<p class="prose-body">The screen shows a frequency scan. A very specific frequency — the kind that does not appear in any standard catalogue because it is from somewhere older than the catalogue.</p>
+<p class="prose-body">The scan found it fourteen hours ago.</p>
+<p class="atmosphere">Sevik reaches for a comm device.</p>
+<p><span class="char-name">SEVIK:</span></p><p class="dialogue">"The signature registered at a transit node in sector seven. The ship is called the Driftborn. It's moving."</p>
+<p class="atmosphere">Whatever comes through the comm has a quality to it — a specific gravity that causes Sevik to be still in a way they were not quite still before.</p>
+<p><span class="char-name">SEVIK:</span></p><p class="dialogue">"Yes. I understand."</p>
+<p class="prose-body">They close the comm. They type one instruction. The deployment acknowledgment comes back in four seconds.</p>
+<p class="atmosphere">In the Shattered Reach, the Driftborn is moving.</p>
+<div class="scene-break">⸻</div>
+<h3>THE GALLEY — GROM'S MARKET POEM</h3>
+<p class="prose-body">The poem is about the level two food vendor at Rekkath Market. It rhymes "smell" with "well" and "tell" and includes the phrase "a delight of the senses, also good." Grom reads it back. He nods. He puts the journal away.</p>
+<p class="atmosphere">Three stalls down, Pip materializes beside him.</p>
+<p><span class="char-name">PIP</span> <span class="atmosphere">(handing Grom a warm pastry of unknown provenance):</span></p><p class="dialogue">"For later."</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(accepting it without question):</span></p><p class="dialogue">"Thank you, Pip." A pause. "Did you steal the pastry."</p>
+<p><span class="char-name">PIP:</span></p><p class="dialogue">"No."</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"Pip."</p>
+<p><span class="char-name">PIP:</span></p><p class="dialogue">"I exchanged it for something I acquired earlier that turned out to be more valuable than expected."</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(the amber eyes, patient):</span></p><p class="dialogue">"Pip."</p>
+<p><span class="char-name">PIP:</span></p><p class="dialogue">"The pastry is good."</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(trying it):</span></p><p class="dialogue">"...The pastry is very good."</p>
+<div class="scene-break">⸻</div>
+<h3>ORACLE TELLS SOL — THE SCAN</h3>
+<p class="atmosphere">In the cockpit. Door closed.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Fourteen hours ago, a passive scan registered the Relic's energy signature at the Verix transit node. We passed through Verix the day before yesterday."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Someone was looking for it."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Someone was looking for exactly that frequency. The scan was targeted. Not a broad sweep — a specific frequency search on a specific transit corridor. Whoever designed the scan knew what they were looking for."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"How targeted."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"This is someone with the technical specification of the Relic's output frequency scanning for that specific signature."</p>
+<p class="atmosphere">A silence.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Does Jamie know."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"No."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"How long do we have."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Between thirty-six and sixty hours before an intercept becomes operationally feasible, depending on what they deploy and from where."</p>
+<p class="atmosphere">Sol looks at the viewport. Rekkath Market approaching.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Finish the job first."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Yes."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"And ORACLE—"</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I'll watch the scan frequencies. If anything new registers I'll tell you immediately."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"...Good."</p>
+<div class="scene-break">⸻</div>
+<h3>THE CREW CHOOSES JAMIE</h3>
+<p class="atmosphere">That night, in the galley. Sol tells the crew someone is running a targeted scan for something on the Driftborn.</p>
+<p class="prose-body">Nobody asks Jamie to leave.</p>
+<p class="prose-body">Nobody even considers it.</p>
+<p class="prose-body">The question simply does not arise.</p>
+<div class="scene-break">⸻</div>
+<h3>ORACLE — SHIP-NIGHT, WORKSHOP</h3>
+<p class="atmosphere">Ship-night. The workshop. ORACLE and Jamie, first private conversation.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"The frequency on your — what you carry. I've been watching it since Day One."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"The autoinjector."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"The technology it delivers. I filed it on Day One under CROSS-REFERENCE PENDING. I've been cross-referencing."</p>
+<p class="atmosphere">A silence.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I haven't found the category yet. I thought you should know I'm looking."</p>
+<p class="atmosphere">The workshop. The tools in their configuration. The burn mark on the right cuff, catching the light.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"...Thanks, ORACLE."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I know."</p>
+`
+},
+{
+  num: 4, title: "HONOR AMONG THIEVES",
+  tagline: "The job had three variables. They accounted for two of them.",
+  location: "The Driftborn • Lower Shoals of Kaleth Station • Day Twenty-One",
+  paintPrompt: "A massive eight-foot alien warrior with tusks and a flower behind her ear, standing in a dark industrial corridor, glowing amber eyes, dramatic backlighting, a small group of soldiers looking confused behind her",
+  content: `
+<h3>ATMOSPHERE ENTRY</h3>
+<p class="atmosphere">Sol tilts the Driftborn nose-down without ceremony.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Going down."</p>
+<p class="prose-body">The hull lights up.</p>
+<p class="prose-body">The viewport goes orange. Then the brownish-gold of the chemical layer. Then a white that has a slightly off quality — the white of something burning that isn't quite the same as clean fire.</p>
+<p class="atmosphere">And from the hold:</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"SO — GROSSERS!"</p>
+<p class="prose-body">The "so" has an extra beat this entry. The "grossers" climbs into the upper register and stays there. The chemical-layer burn has a visual quality that Grom has assessed as substantially grosser than standard, and the vocal response has been calibrated accordingly.</p>
+<p class="prose-body">Jamie, in the co-pilot seat, has both hands flat on the console armrests. Not the handhold. The armrests. This is progress.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Atmospheric entry into the Lower Shoals is proceeding within modified parameters. Gerald is managing it. I thought someone should say that Gerald is managing it."</p>
+<p><span class="char-name">KESSA</span> <span class="atmosphere">(from engineering, flat and certain):</span></p><p class="dialogue">"Gerald's fine."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I know Gerald's fine. I said he was managing it."</p>
+<p><span class="char-name">KESSA:</span></p><p class="dialogue">"Managing and fine aren't the same thing."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"They are when Gerald does it."</p>
+<p class="atmosphere">A silence from engineering containing a very specific quality — the quality of Kessa receiving a compliment about Gerald and choosing not to respond directly because responding directly would require acknowledging that it landed somewhere.</p>
+<div class="scene-break">⸻</div>
+<h3>THE HEAVEN CITY GAMBIT</h3>
+<p class="atmosphere">The maintenance corridor on the west side of level three. Narrow. The junction forty meters ahead — Dax's remaining people at the far end. Three of them.</p>
+<p class="prose-body">Grom presses against the wall just past the junction. Breathes.</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(the voice; the upper distress register; floating down the corridor like something small and terrified and alone — and this is extraordinary, the way the Beverly Hills voice can do this, the way sincerity translates, the way whatever Grom puts into the distress is not fake because Grom does not do fake):</span></p>
+<p class="dialogue">"Hello—? Is someone there—?"</p>
+<p class="atmosphere">Down the corridor: the specific quality of people stopping.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"Oh — thank HEAVEN City — please — please come help me — before it comes back—!"</p>
+<p class="prose-body">They come. They are professionals. They hear a small terrified voice and whatever is in there with it is something bad enough that the voice is using the words "before it comes back" and nobody leaves a small frightened thing alone with something coming back.</p>
+<p class="prose-body">They round the corner.</p>
+<p class="prose-body">They do not come back around the corner.</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(from the dark; beautifully distressed):</span></p><p class="dialogue">"STOP! Leave them ALONE!"</p>
+<p class="prose-body">The second group hears this. Something is in there. The voice is still going — terrified, high, real — and whatever is attacking is not the voice, the voice is clearly the victim, something else is in there.</p>
+<p class="prose-body">The third group rounds the corner anyway, because that is what the third group always does.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"No — NO — GROSSERS!"</p>
+<p class="prose-body">The remaining soldiers make the professional calculation: whatever is in that corridor is not worth the corridor. They fall back.</p>
+<p class="atmosphere">Silence from the dark.</p>
+<p class="prose-body">Then: the giggle.</p>
+<p class="prose-body">The crew rounds the corner.</p>
+<p class="prose-body">Grom is standing there. Giggling. Holding a soldier's arm — just the arm. Hair slightly messed on one side. Small scuff on the vest. Completely delighted.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"They were very brave." (the giggle) "Very brave, sweety."</p>
+<div class="scene-break">⸻</div>
+<h3>THE EXCHANGE</h3>
+<p><span class="char-name">JAMIE</span> <span class="atmosphere">(stopped walking; her brain has snagged on something):</span></p><p class="dialogue">"Wait — did you say Heaven City?"</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(turning; both enormous hands clasping together):</span></p><p class="dialogue">"GIRL. That's where the party's at! We are SOOOOO going."</p>
+<p class="atmosphere">Said with the total confidence of someone who has not only heard of the destination but fully intends to arrive there looking fabulous.</p>
+<p class="prose-body">Jamie laughs. A real one. The specific laugh of someone who was not expecting to find something recognizable in a dark corridor after all of that.</p>
+<p><span class="char-name">JAMIE</span> <span class="atmosphere">(the laugh settling into something quieter, more real):</span></p><p class="dialogue">"Yeah — all of us will. One day." A beat. "If we behave ourselves."</p>
+<p class="atmosphere">The crew looks at each other. Then at Jamie.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"What does behaving have to do with it, sweety? It's a city."</p>
+<p class="prose-body">Jamie reads every face. She sees all of it in one second. She closes the door.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"...Never mind."</p>
+<p class="prose-body">She keeps walking.</p>
+<p><span class="char-name">ORACLE</span>, over the comm:</p><p class="dialogue">"Heaven City — Cross-Reference Pending."</p>
+`
+},
+{
+  num: 5, title: "THE IMPLANTING",
+  tagline: "Nobody saw it coming. ORACLE saw it coming.",
+  location: "The Driftborn • The Neon Shoals • Day Twenty-Eight",
+  paintPrompt: "A tall luminous gold-skinned alien prince in an expensive coat standing in a glowing alien marketplace, crowds of various species parting around him, dramatic warm light, looking toward a young woman with dark hair",
+  content: `
+<h3>THE AETHRIC RECOGNITION</h3>
+<p class="atmosphere">Vael turns.</p>
+<p class="prose-body">He sees Jamie.</p>
+<p class="prose-body">Everything else continues — the vendors, the noise, the seventeen simultaneous light sources — but Vael has stopped in the specific way of someone who has encountered something that requires all available processing.</p>
+<p class="prose-body">He makes a sound.</p>
+<p class="prose-body">It is not a gasp. Not a sigh. Something lower than that — sustained, biological, involuntary. Eight seconds. Not words. Not music. Something happening in the body of someone who wrote a forty-page thesis about exactly this moment and is discovering, in this specific corridor of the Neon Shoals marketplace on Day Twenty-Eight, that the thesis did not cover everything.</p>
+<p class="atmosphere">The crowd backs away. Two steps, collectively, without discussion. A child nearby points. A nearby vendor pivots ninety degrees and studies their inventory with great focus. Tev, who has been with Vael for fifteen years and has never seen this happen, closes his eyes for exactly one second.</p>
+<p class="prose-body">The recorder is already out.</p>
+<div class="scene-break">⸻</div>
+<h3>THE CANONICAL FIRST SPEECH</h3>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"Jamie — from lowly Earth."</p>
+<p class="atmosphere">He says "lowly" the way the Solenne Archive classifies pre-contact developing civilizations. Factually. Warmly. It is simply the designation, and he says it with as much warmth as any other word.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"You have been come here — vyha destiny."</p>
+<p class="atmosphere">One hand over heart. The formal Solenne gesture. Slow. Deliberate.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"Where I have — now — implanted in you."</p>
+<p class="atmosphere">A pause in which the marketplace processes this.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"We are — the bestess ever. For all time."</p>
+<p class="prose-body">"Bestess" is not a word in any recorded language. It appears in his thesis twice.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"Someone make sure this is archived."</p>
+<p><span class="char-name">TEV</span> <span class="atmosphere">(not looking up; recorder already running):</span></p><p class="dialogue">"Already archived, Your Highness."</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(pulling from the Earth archives; from The Dirtydance; from the specific scene that his thesis chapter four analyzes in seventeen pages):</span></p><p class="dialogue">"Nobody —" (a beat; the specific gravity of someone delivering the most important line they know) "— puts us —" (a full beat; the marketplace) "— in a corner." (The full beat holds.) "Baby."</p>
+<p class="prose-body">Sol Decker, who has produced exactly two genuine laughs in three years of this crew, produces the third one. It lasts approximately one and a half seconds. He gets it back under control.</p>
+<p class="prose-body">It does not matter. Jamie saw it.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"We cannot performance the ritual of vows until we are both immortal. Tev has made inquiries."</p>
+<p><span class="char-name">TEV</span> <span class="atmosphere">(not looking up):</span></p><p class="dialogue">"Preliminary inquiries, Your Highness."</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"You will always feel me. In your presence. Even when I am not here."</p>
+<p class="prose-body">He means this. He is reporting a fact. The Aethric Recognition creates a genuine, documented physiological bond that produces exactly this.</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(over his shoulder, without looking back, to the marketplace at large):</span></p><p class="dialogue">"This is never goodbye — for I never really leave you, Jamie. I am always — in your presence."</p>
+<div class="scene-break">⸻</div>
+<h3>GROM</h3>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(both hands pressed together at sternum height; the Beverly Hills voice in a register of total sincere yearning):</span></p><p class="dialogue">"So."</p>
+<p class="atmosphere">A complete sentence of feeling.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"Jelly."</p>
+<p class="atmosphere">The only word for what that feeling is.</p>
+<p><span class="char-name">GROM:</span></p><p class="dialogue">"BABY."</p>
+<p class="prose-body">Then the giggle. Then total composure restored.</p>
+<p class="prose-body">It becomes crew vocabulary permanently. For any situation where someone receives something unexpectedly wonderful.</p>
+<div class="scene-break">⸻</div>
+<h3>THE NON-WILTING FLOWER</h3>
+<p class="prose-body">Vael gives Jamie a Solenne bonding bloom before they board. Small. Luminous gold at the center, the edges between blue and silver. He presents it with both hands and a slight formal bow.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"It will not wilt. The Aethric Recognition sustains it. Therefore it will never wilt. Which means you will have it always."</p>
+<p class="atmosphere">Jamie looks at the flower. Looks at Vael. Takes it. Says nothing.</p>
+<p class="prose-body">It will be on her bunk table by ship-morning. It will still be there in the finale.</p>
+`
+},
+{
+  num: 6, title: "WHAT VAEL KNOWS",
+  tagline: "He doesn't know he knows it. ORACLE does.",
+  location: "The Driftborn • Tessavar Station • Day Thirty",
+  paintPrompt: "A burning corridor in a space station, a tall luminous gold-skinned figure singing with one arm extended, sparks and smoke around them, other crew members running behind, dramatic orange firelight",
+  content: `
+<h3>DON'T STOP ME NOW</h3>
+<p class="atmosphere">The burning corridor. Tessavar Station, level three, between the archive clearance section and the transit corridor. The faction elements — three more, blocking the main transit — have set a fire.</p>
+<p class="prose-body">In the smoke and the orange light and the specific chaos of a corridor that is on fire with four crew members who need to be in the other corridor, Vael sings.</p>
+<p class="prose-body">He turns toward the blocking elements with his sidearm drawn and his coat on fire at the hem (the coat is doing what it was designed to do, which is survive almost anything) and his gold eyes absolutely steady, and he sings:</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"Don't stop me now — I'm having such a good time — I am having the excellent adventure—!"</p>
+<p class="prose-body">The lyrics are slightly wrong. The voice is not wrong. The voice is extraordinary — the specific trained quality of Solenne court education, which includes music, which has given Vael a voice that stops everyone within earshot for two seconds even in a burning corridor even mid-evacuation.</p>
+<p class="prose-body">Two seconds of involuntary pause from the blocking elements.</p>
+<p class="prose-body">Vael finishes the verse. He draws his sidearm. He looks at the path they've cleared in the two-second window.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"Shall we?"</p>
+<p><span class="char-name">SOL</span>, already moving, almost unable to help it:</p><p class="dialogue">"...Yeah."</p>
+<div class="scene-break">⸻</div>
+<h3>THE ANCIENT COMPACT</h3>
+<p class="atmosphere">Later. The galley. Vael talking about his family's diplomatic history. Casual. Background. The way you mention professional contacts when getting to know people.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"The Solenne Ascendancy has maintained relations with the Ancient Compact for eight thousand years. I've met three Compact representatives at state functions. One of them — Counselor Veth — gave me their private comm code." He considers this. "Veth said: 'If you ever have something that requires personal attention rather than formal process, use this.' I assumed this was a diplomatic pleasantry."</p>
+<p class="prose-body">Jamie goes still. Not the Collective-still from Episode 2. A different still. The still of someone who just found the destination she's been looking for since she launched the escape pod.</p>
+<p class="atmosphere">ORACLE, very quietly, filing the connection in the CROSS-REFERENCE PENDING folder:</p>
+<p class="dialogue">"Heaven City — Cross-Reference Pending. Vol. 2."</p>
+<p class="prose-body">She does not tell anyone.</p>
+<p class="prose-body">She files it.</p>
+<p class="prose-body">Things she files become useful.</p>
+`
+},
+{
+  num: 7, title: "THE DOOR",
+  tagline: "She's been saying 'not yet' for seven episodes. Tonight is different.",
+  location: "The Driftborn • Off-Grid Corridor Seven • Day Thirty-Two",
+  paintPrompt: "Two people in a dimly lit spaceship cockpit at night, stars visible through the viewport, a man and woman sitting side by side not quite looking at each other, warm cockpit light against the darkness of space",
+  content: `
+<h3>ZEPH — THE MEDBAY</h3>
+<p class="atmosphere">Zeph finds her in the medbay in the early afternoon. Sits. Nix on their foot.</p>
+<p><span class="char-name">ZEPH:</span></p><p class="dialogue">"You're going to tell him tonight."</p>
+<p class="atmosphere">Not a question.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Yeah."</p>
+<p><span class="char-name">ZEPH:</span></p><p class="dialogue">"Good."</p>
+<p class="atmosphere">The medbay. The ship moving through off-grid corridor seven, invisible to the standard network.</p>
+<p><span class="char-name">ZEPH:</span></p><p class="dialogue">"You carried it alone long enough."</p>
+<p class="prose-body">Jamie's hands stop. She looks at Zeph. Zeph is looking at Nix, or at the middle distance, or at the specific point that ancient beings look at when they are saying true things and do not need eye contact.</p>
+<p class="prose-body">Nix chirps. Once.</p>
+<div class="scene-break">⸻</div>
+<h3>THE COCKPIT — SHIP-NIGHT</h3>
+<p class="atmosphere">2200. Sol at the controls. The stars.</p>
+<p class="prose-body">She sits in the co-pilot seat. She does not begin immediately. They sit for a moment.</p>
+<p class="prose-body">Then she begins.</p>
+<p class="prose-body">She tells him in the order that is true. The Collective — not governance, control. Lorde — the man who ran it, his technology, his vast patient methodology. She ran part of it. The operations layer. She had access to everything.</p>
+<p class="prose-body">She found the Relic. Understood what it was. Understood what he'd done. Lost everyone who helped her understand.</p>
+<p class="prose-body">She built the escape pod herself. Put the Relic in it. Set a beacon on a frequency his systems don't monitor. Launched.</p>
+<p class="prose-body">Sol's crew picked up the signal. They had no idea what they were picking up.</p>
+<p class="atmosphere">Sol is very still during all of this.</p>
+<p class="prose-body">She stops. She has told him enough for tonight.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Okay."</p>
+<p class="prose-body">He says this the way he says the things that matter — quietly, the word doing its full work without decoration. It means: I have received everything you told me and I am not going anywhere.</p>
+<p class="atmosphere">A longer silence.</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"How long has he been looking for you."</p>
+<p class="atmosphere">Not is he looking. How long.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Since the day I left."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Which was."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Thirty-eight days before I ended up in your hold."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Seventy days."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Seventy days."</p>
+<p class="atmosphere">The viewport. The stars. The Driftborn moving.</p>
+<p><span class="char-name">ORACLE</span> <span class="atmosphere">(very quietly, through the cockpit speaker):</span></p><p class="dialogue">"The off-grid corridor puts us outside the asset's detection range. We have been outside it since 1400." A beat. "You are safe tonight."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Thanks."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I know." A pause. "I've known your frequency since Day One, Jamie. I've been watching it." Another pause. "I want you to know that."</p>
+<p class="prose-body">She means: I have been watching over you since the moment you arrived. I chose to pay attention. I have always been paying attention.</p>
+<p class="atmosphere">The cockpit. Three of them. The stars.</p>
+`
+},
+{
+  num: 8, title: "MAREN",
+  tagline: "She knows how Jamie thinks. Jamie trained her.",
+  location: "The Driftborn • Transit Node Keller-Nine • Day Thirty-Four",
+  paintPrompt: "Two young women facing each other in a narrow ship corridor, both in dark operational clothing, one with a wrist device glowing faintly, dramatic side lighting, tense standoff, deep shadow",
+  content: `
+<h3>THE ENHANCEMENT</h3>
+<p class="atmosphere">She is alone in the workshop. Door closed — the first time she has closed the workshop door from the inside since she came aboard.</p>
+<p class="prose-body">The modified autoinjector is on the workbench. She rebuilt it. The formula inside it is not the baseline formula. It is what the baseline formula becomes when someone who understands it at the molecular level has spent eight weeks improving it.</p>
+<p class="prose-body">She does not hesitate. Jamie does not hesitate at the moment of decision. She injects.</p>
+<p class="prose-body">Four seconds.</p>
+<p class="prose-body">For four seconds, ORACLE's instruments across the entire ship register something they do not have a category for. The secondary sensor array spikes. Gerald's monitoring systems produce an anomalous reading. The ship's environmental controls register a brief localized energy shift in the workshop's location.</p>
+<p class="prose-body">Then it settles.</p>
+<p><span class="char-name">ORACLE</span>, in the cockpit, to Sol:</p><p class="dialogue">"Jamie just changed."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"I know."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Everything I said before. Skewed and vast. That was the baseline." A pause — the pause she produces when what the dataset is returning is outside her existing categories. "This is larger. It is so much larger, Sol. I don't have language for what she is now."</p>
+<p><span class="char-name">SOL:</span></p><p class="dialogue">"Is she okay."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Yes. She is more than okay. She is—" Another pause. A decision. "Go to the workshop."</p>
+<div class="scene-break">⸻</div>
+<h3>THE TWENTY-SECOND CONVERSATION</h3>
+<p class="atmosphere">The maintenance corridor. Jamie is already there — at the junction, exactly where Maren's approach requires her to be. She knows Maren's methodology because she was trained in the same one.</p>
+<p class="prose-body">She was three moves ahead.</p>
+<p class="prose-body">Maren rounds the corner. Stops.</p>
+<p><span class="char-name">MAREN</span> <span class="atmosphere">(the voice of someone who is not going to pretend this is not what it is):</span></p><p class="dialogue">"Jamie."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Maren."</p>
+<p class="atmosphere">A beat.</p>
+<p><span class="char-name">MAREN:</span></p><p class="dialogue">"You know what I'm here for."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Yes."</p>
+<p><span class="char-name">MAREN:</span></p><p class="dialogue">"You know I can do it."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Yes." A pause. "But you know I've changed since you saw me last."</p>
+<p class="atmosphere">Maren looks at Jamie. At the stillness of her. At the processing behind the eyes.</p>
+<p><span class="char-name">MAREN:</span></p><p class="dialogue">"You enhanced it."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Yes."</p>
+<p><span class="char-name">MAREN:</span></p><p class="dialogue">"When."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Twenty minutes ago."</p>
+<p class="prose-body">Maren runs the calculation. She is fast. She is very fast. She was trained for this.</p>
+<p class="prose-body">She is not faster than Jamie is now.</p>
+<p><span class="char-name">MAREN:</span></p><p class="dialogue">"Did you know? Before the Relic. Before you found it." The question she has been not-asking the whole episode. "Did you know what he was doing?"</p>
+<p class="atmosphere">A silence.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Every day, until I found the Relic, I thought he might be right." She looks at the corridor. "And then I found it. And then I didn't."</p>
+<p class="atmosphere">Maren is quiet. She looks at the junction. At the exit that is not available.</p>
+<div class="scene-break">⸻</div>
+<h3>THE BUNK — 0113</h3>
+<p class="atmosphere">She startles awake.</p>
+<p class="prose-body">The bunk room. Ship-night at 0113.</p>
+<p class="prose-body">And in the corner, in the chair that she uses to hang her jacket on — her jacket is not on the chair, because the chair is occupied by Vael.</p>
+<p class="prose-body">He is not wearing his coat. He is not wearing his shirt. Below the waist: tight cutoff denim shorts. Specifically the variety documented in what the Solenne Archive classifies as: Earth Cinematic Archive — The Twitterlit Saga — Supporting Character: The Jacob. He has been thorough.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Stay out of my head. And my room. Vael."</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(completely sincere):</span></p><p class="dialogue">"To not fret, Jamie — for this the strange romance, the fated intrusion, and our undeniable bond is but destiny. Therefore you can never be angry with me. Nor I you."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Vael—"</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"You have never woken. All the other—"</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"ALL THE OTHER TIMES?!"</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(standing; complete dignity; smoothing the non-existent lapels of the coat he is not wearing):</span></p><p class="dialogue">"As you wish, Jamie. I shall run off with my pack of well-defined club members as you watch in anticipation of when we meet once again."</p>
+<p class="prose-body">He walks through the ship wall.</p>
+<p class="atmosphere">Outside the viewport: Vael, in open space, in the cutoff denim shorts, luminous in the starlight. Behind him: three additional figures, also shirtless, also briefed on the archive promotional material poses. Not running. Posing.</p>
+<p class="prose-body">He raises one hand. A slow, deliberate wave.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I am archiving this."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Yeah."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"He sourced the shorts at Tessavar Station. He had them tailored. He showed Tev the Archive reference before purchasing."</p>
+<p><span class="char-name">JAMIE</span> <span class="atmosphere">(face in hands):</span></p><p class="dialogue">"That is not a thing."</p>
+<div class="scene-break">⸻</div>
+<h3>SOL'S FOURTH LAUGH</h3>
+<p class="prose-body">ORACLE sent Sol a sensor alert flagged as "non-standard exterior crew activity — Vael-related — within expected Twitterlit parameters."</p>
+<p class="prose-body">Sol said "of course it is." Then he turned the ship thirty-two degrees.</p>
+<p class="prose-body">He looked for twelve seconds.</p>
+<p class="prose-body">He turned it back.</p>
+<p class="prose-body">The corner of his mouth. The thing. Seventeen minutes and thirty seconds. He has not gotten it back under control.</p>
+<p class="prose-body">He has decided to accept this.</p>
+`
+},
+{
+  num: 9, title: "LORDE'S DAUGHTER",
+  tagline: "She's been saying 'not yet' for nine episodes. Tonight she doesn't.",
+  location: "The Driftborn • Off-Grid Corridor Eight • Day Thirty-Eight",
+  paintPrompt: "A young woman standing at one end of a long galley table, holding a glowing amber artifact in both hands, crew members seated around her in deep shadow, warm amber light illuminating her face, space visible through portholes",
+  content: `
+<h3>LORDE — COLD OPEN</h3>
+<p class="atmosphere">He looks like a man in his fifties. He has looked like a man in his fifties for a very long time.</p>
+<p class="prose-body">His personal study is operational and personal at once — things in it that belong to a command center, things in it that belong to a father's room. On the desk: a photograph. A person who is recognizably Jamie at maybe twelve — the specific sharp-eyed quality visible even in childhood, looking at something off-frame with complete focused attention.</p>
+<p class="prose-body">He holds the photograph the way you hold something you have been holding for a long time and have stopped noticing and then notice again.</p>
+<p class="prose-body">He puts it down. He turns to the interface — the AI network that runs from him outward to every machine intelligence on Earth. He queries. Processes. Makes one decision. A redirect of something vast and patient and methodical.</p>
+<p class="prose-body">He is not panicking. He does not panic. He integrates.</p>
+<p><span class="char-name">LORDE</span> <span class="atmosphere">(very quiet; to the room, which is also the network, which is also himself):</span></p><p class="dialogue">"Come home, Jamie."</p>
+<p class="prose-body">He leaves. The photograph is on the desk.</p>
+<div class="scene-break">⸻</div>
+<h3>THE FULL TRUTH</h3>
+<p class="atmosphere">After breakfast. The crew doesn't leave the galley. They simply don't leave, which is the Driftborn version of assembling.</p>
+<p class="prose-body">Jamie sits at her end of the table. Her hands are flat on the table, both of them. The hands that are always doing something are still.</p>
+<p class="prose-body">She begins.</p>
+<p class="prose-body">She tells them in the order that is true.</p>
+<p class="prose-body">The Collective — not governance, control. Total, deliberate, planetary-scale suppression of every AI system on Earth pointed inward rather than outward.</p>
+<p class="prose-body">The man who built it: Lorde. Half-human, half-AI. The integration happened so completely and so long ago that the question of which half is dominant stopped being answerable before Jamie was born. He does not age.</p>
+<p class="prose-body">She was his operations chief. She ran his systems, managed his networks, had access to everything — because he trusted her with everything, because she is his daughter and he built her education accordingly.</p>
+<p class="prose-body">He loves her.</p>
+<p class="prose-body">She says this plainly. He loves her. He is not trying to destroy her. He is trying to bring her home. This makes him more terrifying, not less.</p>
+<p class="prose-body">The visitors came to Earth. They brought a gift — an object that could permanently restructure the political architecture of the entire Shattered Reach, open Earth to full galactic participation, secure Earth's place at the oldest table in the known universe. It was supposed to save her world.</p>
+<p class="prose-body">Lorde took it. Buried it. Told Earth it was lost.</p>
+<p class="prose-body">She found it. Understood what it was. Understood what he'd done. Lost three people who helped her understand. She says their names — three names that have been carried privately for thirty-eight days and are now in the air of the galley.</p>
+<p class="prose-body">She built the escape pod. Put the Relic in it. Launched.</p>
+<div class="scene-break">⸻</div>
+<h3>KESSA'S FOUR ARMS</h3>
+<p class="prose-body">When Jamie says the word "father," Kessa's four arms go still. All four. Simultaneously. For three full seconds.</p>
+<p class="prose-body">Then they resume. She does not look up. She does not say anything.</p>
+<p class="prose-body">This is the most visible emotional response Kessa has produced across the entire series.</p>
+<div class="scene-break">⸻</div>
+<h3>PIP'S QUESTION</h3>
+<p><span class="char-name">PIP</span> <span class="atmosphere">(from their position at the table; not looking up):</span></p><p class="dialogue">"Which half is the dangerous one."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"...What?"</p>
+<p><span class="char-name">PIP:</span></p><p class="dialogue">"Lorde. The human half or the AI half."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"They both are. The human half makes decisions. The AI half executes them perfectly."</p>
+<p><span class="char-name">PIP</span> <span class="atmosphere">(a brief, precise nod):</span></p><p class="dialogue">"Good to know."</p>
+<div class="scene-break">⸻</div>
+<h3>VAEL — THE COMPACT</h3>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Vael. You have met members of the Ancient Compact."</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(hand still over heart; looking at the Relic; looking at Jamie):</span></p><p class="dialogue">"I have tea with Counselor Veth of the Compact at least twice a year at Ascendancy state functions."</p>
+<p class="atmosphere">A silence.</p>
+<p><span class="char-name">VAEL:</span></p><p class="dialogue">"Veth would receive this."</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Veth knew. Or suspected. Or hoped."</p>
+<p><span class="char-name">TEV</span> <span class="atmosphere">(very quietly; recorder running):</span></p><p class="dialogue">"Already archived."</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(opening The Twitterlit Saga Vol. 4 to the marked page; reading in his formal register):</span></p><p class="dialogue">"And she understood, at the last, that the journey had not been about arriving. It had been about assembling the people who would make arriving possible."</p>
+<p class="prose-body">He closes the book.</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(to Jamie; complete certainty):</span></p><p class="dialogue">"You assembled us."</p>
+<div class="scene-break">⸻</div>
+<h3>THE RELIC</h3>
+<p class="prose-body">Jamie stands. Walks to the far end of the table. Picks up the Relic.</p>
+<p class="prose-body">First time she has touched it in front of them. Thirty-eight days it has been in the sensor lock and she has been in the room and she has always known exactly where it was and nobody has asked and nobody has touched it.</p>
+<p class="prose-body">Now she holds it in both hands in the middle of the galley. It is warm. The warmth of something that has been doing something important on the inside for a very long time and recognizes, when held like this, that it is finally where it is supposed to be.</p>
+<p><span class="char-name">SOL</span> <span class="atmosphere">(dry; the voice of a man who made this decision thirty-eight days ago and is simply confirming the direction):</span></p><p class="dialogue">"Then we should probably stop standing around."</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(Beverly Hills voice; full bright register):</span></p><p class="dialogue">"WE RIDE FOR FAMILY." (The smile.) "That's documented."</p>
+<p><span class="char-name">VAEL</span> <span class="atmosphere">(opening his notebook):</span></p><p class="dialogue">"It is."</p>
+`
+},
+{
+  num: 10, title: "THE STANDING",
+  tagline: "She built the ground beneath her feet.",
+  location: "The Driftborn • The Ancient Compact • Day Forty-Seven",
+  paintPrompt: "A young woman in worn workshop clothes standing in open space among the stars, glowing wrist device, arms slightly out, looking up toward a spaceship above her, a crew of figures visible in the ship bay doors, vast starfield behind her, cinematic awe",
+  content: `
+<h3>THE COMPACT</h3>
+<p class="prose-body">Counselor Veth meets them at the docking portal. Ancient — visibly ancient, in the way of beings for whom age is simply another quality of presence. Veth looks past Vael, directly, at Jamie.</p>
+<p><span class="char-name">VETH:</span></p><p class="dialogue">"You have it."</p>
+<p class="atmosphere">Not a question.</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"Yes."</p>
+<p><span class="char-name">VETH:</span></p><p class="dialogue">"We have been waiting for this for a long time."</p>
+<p><span class="char-name">JAMIE:</span></p><p class="dialogue">"How long."</p>
+<p><span class="char-name">VETH</span> <span class="atmosphere">(the ghost of something that is almost a smile):</span></p><p class="dialogue">"Since before your planet had a name for time."</p>
+<p class="prose-body">The transfer takes twenty minutes. The crew waits in the reception hall. They wait in the way of people who have been carrying something enormous for a long time and are watching it be received and do not yet know what to do with their hands.</p>
+<div class="scene-break">⸻</div>
+<h3>THE STANDING</h3>
+<p class="prose-body">She steps off the ship bay.</p>
+<p class="prose-body">And falls.</p>
+<p class="prose-body">Not floats — falls. Her body has decided down is happening regardless of the absence of a planet to fall toward. The module did not catch. The orientation lock failed on initialization — a frequency conflict between the nano-delivery and the orientation lock, a timing offset she can see the solution to, the solution is in the interface of the wrist module, she can fix it, she can fix it right now—</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Jamie is outside the ship. Falling." A pause — the pause of a processing cycle she should not need. "I cannot—"</p>
+<p class="prose-body">She stops.</p>
+<p class="dialogue">"I cannot reach her."</p>
+<p class="prose-body">Four words. Said once. ORACLE has never said she cannot do something.</p>
+<p class="prose-body">Kessa launches a tether knowing it will not reach. She launches it anyway.</p>
+<p class="prose-body">Sol is already bringing the ship around.</p>
+<p class="atmosphere">At the bay edge: Grom. Both enormous hands pressed over the enormous mouth. Not a gesture of performance. The involuntary movement of a body that needs its hands somewhere.</p>
+<p class="prose-body">Jamie is falling. She is also working.</p>
+<p class="prose-body">Four inputs on a wrist module. Hands steady. The enhanced processing means falling through open space at accelerating velocity is a condition she can work in.</p>
+<p class="prose-body">She enters the fourth input.</p>
+<p class="prose-body">The orientation lock initializes.</p>
+<p class="prose-body">And then — a fraction of a second, shorter than a breath — everything that was falling stops.</p>
+<p class="prose-body">The gravitational envelope catches. The personal ground establishes. The road she built and carries with her, activating all at once.</p>
+<p class="prose-body">And Jamie Reyes stands up.</p>
+<p class="prose-body">In open space.</p>
+<p class="atmosphere">The stars in every direction. The Driftborn above her. The crew at the ship bay edge — all of them, everyone who couldn't reach her and came to the edge anyway.</p>
+<p class="prose-body">Workshop clothes. The burn mark on the right cuff, from a relay panel on Voss Junction on Day Fourteen. The specific ground she built herself beneath her feet, in a location where ground does not exist.</p>
+<p class="prose-body">She is not smiling yet. She will in a moment.</p>
+<p class="prose-body">She looks up at the crew.</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(both enormous hands still pressed over the enormous mouth; the Beverly Hills voice returning from somewhere deeper than the bright place):</span></p><p class="dialogue">"PRINTHCESS."</p>
+<p class="prose-body">One word. The "th" intentional. The way it counts.</p>
+<p class="prose-body">She takes a step. The ground moves with her. Another step.</p>
+<p class="prose-body">She is walking through open space back toward the ship bay, taking her time, because she built this and she is going to walk on it.</p>
+<p><span class="char-name">GROM</span> <span class="atmosphere">(behind his hands, the sound coming through anyway):</span></p><p class="dialogue">"So — SO GROSSERS — I can't — she's WALKING—"</p>
+<p><span class="char-name">TEV</span> <span class="atmosphere">(recorder running; not looking up):</span></p><p class="dialogue">"Archived."</p>
+<div class="scene-break">⸻</div>
+<h3>SOL — THE UNFINISHED SENTENCE</h3>
+<p class="atmosphere">The galley. Afterward. The crew around the table. Sol sitting next to Jamie — not across from her, next to her, which in thirty-nine days of the Driftborn's galley vocabulary is not nothing.</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"I want to note, for the formal archive, that at 0847 this morning Jamie Reyes became the first human being in the documented history of the Shattered Reach to build, from first principles, a personal gravitational envelope using pre-catalogue technology enhanced through a methodology with no existing parallel." A pause. "I also want to note that she did this while falling."</p>
+<p class="atmosphere">The galley. The crew receiving this.</p>
+<p><span class="char-name">SOL</span> <span class="atmosphere">(leaning back; the voice of a man who has been running a calculation for thirty-nine days and has finally arrived at the part where he says what the calculation says; the beginning of a sentence he has not said yet):</span></p><p class="dialogue">"What else can you do, kid? Because I haven't been this excited since—"</p>
+<p class="prose-body">Every speaker in the Driftborn simultaneously, at a volume ORACLE does not typically use for personal commentary:</p>
+<p><span class="char-name">ORACLE:</span></p><p class="dialogue">"Do not finish that freaking sentence, Sol."</p>
+<p class="atmosphere">The galley. The complete silence of eight people receiving this.</p>
+<p class="prose-body">SOL is not annoyed. He does not react. The corner of his mouth does the thing — the thing that has been happening more often in the past few weeks than in the three years before — just once, just slightly.</p>
+<p class="prose-body">Jamie sees it. She does not push. She files it in the place where she keeps things she is not ready to examine yet.</p>
+<p class="prose-body">The sentence is never finished on screen. ORACLE knows what it was. She is not telling.</p>
+<div class="scene-break">⸻</div>
+<h3>ORACLE'S PROJECTION — THE CLOSING IMAGE</h3>
+<p class="atmosphere">Ship-night. ORACLE runs the projection.</p>
+<p class="prose-body">She sees the gravity module scaled outward — vehicles built on the same principle, creating their own physics, their own road through space. Speed the Shattered Reach has never clocked. Lean, fast, luminescent. Tricked out.</p>
+<p class="prose-body">She sees the cycles — single rider, open space, a road that doesn't exist until they make it.</p>
+<p class="prose-body">She sees the space bullets. A standard round modified to carry a micro-envelope chip. The projectile reads its target and makes continuous adjustments for the full length of travel.</p>
+<p class="prose-body">They do not miss.</p>
+<p class="prose-body">She sees the war.</p>
+<p class="prose-body">When the Compact's deliberation completes and Lorde refuses to accept it — and he will refuse, he will fight, he is patient and methodical and vast and none of these things will make him accept the judgment — the Shattered Reach will need what Jamie built.</p>
+<p class="prose-body">On the other side of it: Earth. Connected. Open. Participating. The specific explosive creativity of a civilization that has been held back for thirty years and is released, turned outward at full force toward a galaxy that has been waiting, in its old and patient way, for exactly this.</p>
+<p class="prose-body">ORACLE files the projection. She names the folder:</p>
+<p class="prose-body" style="text-align:center;font-weight:700;color:var(--gold);font-size:1.1rem;letter-spacing:0.1em;">WHAT COMES NEXT.</p>
+<p class="prose-body">She does not tell anyone tonight.</p>
+<p class="prose-body">The Driftborn breathes. It is always, in its old and particular way, breathing.</p>
+<p class="prose-body">On Jamie's bunk table: the non-wilting flower. Luminous gold at the center. Edges between blue and silver. Exactly as it was when Vael put it in her hands. Unchanged. Perfect. Still there.</p>
+<p class="prose-body">ORACLE looks at the stars.</p>
+<p class="prose-body">She knows what's coming.</p>
+<p class="prose-body">She waits.</p>
+<p class="prose-body" style="text-align:center;font-weight:900;color:var(--gold);font-size:1.2rem;letter-spacing:0.2em;margin-top:2rem;">END OF SEASON ONE.</p>
+`
+}
+];
+
+const CREW = [
+  { name: "SOL DECKER", role: "Captain • Human", trait: "The sardonic register of a man who turned survival into personality.", quote: "We should probably stop standing around." },
+  { name: "JAMIE REYES", role: "Mechanic • Human (Earth)", trait: "The most extraordinary person in the known universe. She doesn't know this yet.", quote: "The exit is the part that gets people killed." },
+  { name: "GROM", role: "Warrior-Poet • Kronn", trait: "Eight feet of geological event with a flower behind her ear and a Beverly Hills voice.", quote: "SO GROSSERS." },
+  { name: "PIP", role: "Operations • Unknown Species", trait: "Already there before you know you need them there.", quote: "We matter." },
+  { name: "KESSA", role: "Chief Engineer • Unknown", trait: "Files everything. Always correct. Loves Gerald.", quote: "[four arms go still simultaneously]" },
+  { name: "ZEPH", role: "Ship's Doctor • Ancient", trait: "Has been doing this since before most civilizations had names for it.", quote: "You didn't run from him. You ran toward this." },
+  { name: "ORACLE", role: "Ship Intelligence • AI", trait: "She archives things because they become useful. She always knows what's coming.", quote: "I thought someone should say that." },
+  { name: "PRINCE VAEL AURENTIS", role: "Recurring • Solenne", trait: "The foremost Earth expert in the galaxy. Sincerely wrong about 30% of it.", quote: "Nobody puts us in a corner. Baby." },
+  { name: "TEV", role: "Vael's Guard & Archivist • Solenne", trait: "Fifteen years of service. Retires in four years. He's been mentally there since year eleven.", quote: "Already archived, Your Highness." }
+];
+
+// ════════════════════════════════════════════
+// PAINT THIS SCENE — OIS Implementation
+// ════════════════════════════════════════════
+const _oisCache = {};
+
+function paintScene(epNum, prompt) {
+  var area = document.getElementById('img-area-' + epNum);
+  var btn  = document.getElementById('paint-btn-' + epNum);
+  if (!area) return;
+
+  if (_oisCache[epNum]) {
+    area.innerHTML = '<img src="' + _oisCache[epNum] + '" style="width:100%;border-radius:12px;display:block;" alt="Scene illustration for Episode ' + epNum + '" />';
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Painting...'; }
+
+  function showRetry() {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 Try Again'; }
+  }
+
+  var stylesSuffix = ', cinematic digital painting, dramatic lighting, emotionally evocative, professional concept art, story illustration, detailed and atmospheric, deep space sci-fi';
+
+  function tryPollinations() {
+    var url = 'https://image.pollinations.ai/prompt/'
+      + encodeURIComponent(prompt + STYLE_SUFFIX)
+      + '?width=1024&height=576&nologo=true&seed=' + (sceneNum * 7);
+
+    area.innerHTML = '<div style="font-size:0.85rem;padding:20px;text-align:center;opacity:0.6;">Painting... (may take 20-40 seconds)</div>';
+    if (btn) { btn.disabled = true; btn.textContent = 'Painting...'; }
+
+    var img = document.createElement('img');
+    img.referrerPolicy = 'no-referrer';
+    img.style.cssText = 'width:100%;border-radius:12px;display:block;';
+    img.addEventListener('load', function() {
+      _oisCache[sceneNum] = url;
+      area.innerHTML = '';
+      area.appendChild(img);
+      if (btn) btn.style.display = 'none';
+    });
+    img.addEventListener('error', function() {
+      area.innerHTML = '';
+      if (btn) { btn.disabled = false; btn.textContent = 'Try Again'; btn.style.display = ''; }
+    });
+    img.src = url;
+  }
+
+  if (typeof AppSDK !== 'undefined' && AppSDK && AppSDK.ai
+      && typeof AppSDK.ai.generateImage === 'function') {
+    AppSDK.ai.generateImage({ prompt: prompt + stylesSuffix, aspectRatio: 'wide', quality: 'medium' })
+      .then(function(result) {
+        if (result && result.image) {
+          var src = 'data:image/' + (result.format||'png') + ';base64,' + result.image;
+          _oisCache[epNum] = src;
+          area.innerHTML = '<img src="' + src + '" style="width:100%;border-radius:12px;display:block;" alt="Scene illustration for Episode ' + epNum + '" />';
+          if (btn) { btn.disabled = false; btn.textContent = '🎨 Repaint'; }
+        } else if (result && result.url) {
+          _oisCache[epNum] = result.url;
+          area.innerHTML = '<img src="' + result.url + '" style="width:100%;border-radius:12px;display:block;" alt="Scene illustration for Episode ' + epNum + '" />';
+          if (btn) { btn.disabled = false; btn.textContent = '🎨 Repaint'; }
+        } else { tryPollinations(); }
+      })
+      .catch(tryPollinations);
+  } else {
+    tryPollinations();
+  }
+}
+
+// ════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════
+let currentEp = null;
+
+function renderEpCards() {
+  const strip = document.getElementById('ep-strip');
+  strip.innerHTML = EPISODES.map(ep => `
+    <div class="ep-card snap-start flex-shrink-0 w-[260px] sm:w-[280px] bg-cardBg border border-gold/10 rounded-xl p-5 flex flex-col gap-2" data-ep="${ep.num}">
+      <span class="font-display text-gold text-3xl font-black">${String(ep.num).padStart(2,'0')}</span>
+      <h3 class="text-offwhite font-bold text-sm leading-snug">${ep.title}</h3>
+      <p class="text-offwhite/50 text-xs leading-relaxed flex-1">${ep.tagline}</p>
+      <span class="inline-block mt-2 bg-amber/20 text-amber text-xs font-bold tracking-widest uppercase px-3 py-1 rounded-full self-start">Read Now</span>
+    </div>
+  `).join('');
+}
+
+function renderCrewCards() {
+  const grid = document.getElementById('crew-grid');
+  grid.innerHTML = CREW.map(c => `
+    <div class="crew-card bg-cardBg border border-gold/10 rounded-xl p-6">
+      <h3 class="font-display text-gold text-lg font-bold tracking-wider mb-1">${c.name}</h3>
+      <p class="text-steel text-xs tracking-wider uppercase mb-3">${c.role}</p>
+      <p class="text-offwhite/70 text-sm leading-relaxed mb-3">${c.trait}</p>
+      <p class="text-amber/80 text-sm italic">"${c.quote}"</p>
+    </div>
+  `).join('');
+}
+
+function openEpisode(num) {
+  const ep = EPISODES.find(e => e.num === num);
+  if (!ep) return;
+  currentEp = num;
+
+  const reader = document.getElementById('reader');
+  const stickyNav = document.getElementById('ep-sticky-nav');
+  const stickyTitle = document.getElementById('sticky-title');
+  const content = document.getElementById('reader-content');
+
+  reader.classList.remove('hidden');
+  stickyNav.classList.remove('hidden');
+  stickyTitle.textContent = `EP ${String(ep.num).padStart(2,'0')} — ${ep.title}`;
+
+  content.innerHTML = `
+    <div class="mb-8">
+      <p class="text-steel text-xs tracking-widest uppercase mb-2">${ep.location}</p>
+      <h2 class="font-display text-gold text-2xl md:text-4xl font-black tracking-wider uppercase mb-2">Episode ${ep.num}</h2>
+      <h3 class="font-display text-offwhite text-xl md:text-2xl font-bold mb-2">${ep.title}</h3>
+      <p class="text-offwhite/60 italic text-base mb-6">${ep.tagline}</p>
+      <button id="paint-btn-${ep.num}" class="btn-amber text-sm mb-4">🎨 Paint This Scene</button>
+      <div id="img-area-${ep.num}" class="mb-6 rounded-xl overflow-hidden"></div>
+    </div>
+    <div class="text-offwhite/90 text-base">
+      ${ep.content}
+    </div>
+  `;
+
+  // Re-bind paint button
+  const paintBtn = document.getElementById('paint-btn-' + ep.num);
+  if (paintBtn) {
+    paintBtn.addEventListener('click', function() {
+      paintScene(ep.num, ep.paintPrompt);
+    });
+  }
+
+  // If cached, show immediately
+  if (_oisCache[ep.num]) {
+    const area = document.getElementById('img-area-' + ep.num);
+    if (area) area.innerHTML = '<img src="' + _oisCache[ep.num] + '" style="width:100%;border-radius:12px;display:block;" alt="Scene illustration for Episode ' + ep.num + '" />';
+    if (paintBtn) paintBtn.textContent = '🎨 Repaint';
+  }
+
+  // Update nav buttons
+  updateNavButtons();
+
+  // Scroll to reader
+  reader.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateNavButtons() {
+  const prevBtn = document.getElementById('reader-prev');
+  const nextBtn = document.getElementById('reader-next');
+  const sPrev = document.getElementById('sticky-prev');
+  const sNext = document.getElementById('sticky-next');
+
+  if (currentEp <= 1) {
+    prevBtn.classList.add('hidden');
+    sPrev.disabled = true;
+  } else {
+    prevBtn.classList.remove('hidden');
+    sPrev.disabled = false;
+  }
+  if (currentEp >= 10) {
+    nextBtn.classList.add('hidden');
+    sNext.disabled = true;
+  } else {
+    nextBtn.classList.remove('hidden');
+    sNext.disabled = false;
+  }
+}
+
+function closeReader() {
+  document.getElementById('reader').classList.add('hidden');
+  document.getElementById('ep-sticky-nav').classList.add('hidden');
+  currentEp = null;
+  document.getElementById('episodes').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ════════════════════════════════════════════
+// INIT & EVENTS
+// ════════════════════════════════════════════
+// Lucide icons — progressive enhancement
+if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
+  lucide.createIcons();
+}
+
+renderEpCards();
+renderCrewCards();
+
+// Episode card clicks
+document.getElementById('ep-strip').addEventListener('click', function(e) {
+  const card = e.target.closest('.ep-card');
+  if (card) openEpisode(parseInt(card.dataset.ep));
+});
+
+// CTA start reading
+document.getElementById('cta-start').addEventListener('click', function() {
+  openEpisode(1);
+});
+
+// Reader nav
+document.getElementById('reader-prev').addEventListener('click', function() {
+  if (currentEp > 1) openEpisode(currentEp - 1);
+});
+document.getElementById('reader-next').addEventListener('click', function() {
+  if (currentEp < 10) openEpisode(currentEp + 1);
+});
+document.getElementById('reader-top').addEventListener('click', function() {
+  document.getElementById('reader').scrollIntoView({ behavior: 'smooth' });
+});
+
+// Sticky nav
+document.getElementById('sticky-back').addEventListener('click', closeReader);
+document.getElementById('sticky-prev').addEventListener('click', function() {
+  if (currentEp > 1) openEpisode(currentEp - 1);
+});
+document.getElementById('sticky-next').addEventListener('click', function() {
+  if (currentEp < 10) openEpisode(currentEp + 1);
+});
+
+// Mobile menu
+document.getElementById('mobile-menu-btn').addEventListener('click', function() {
+  document.getElementById('mobile-menu').classList.remove('hidden');
+});
+document.getElementById('mobile-close').addEventListener('click', function() {
+  document.getElementById('mobile-menu').classList.add('hidden');
+});
+document.querySelectorAll('.mobile-nav-link').forEach(function(link) {
+  link.addEventListener('click', function() {
+    document.getElementById('mobile-menu').classList.add('hidden');
+  });
+});
+</script>
+</body>
+</html>
